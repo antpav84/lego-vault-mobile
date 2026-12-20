@@ -1,0 +1,61 @@
+const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(Number(n)||0), num=n=>new Intl.NumberFormat('it-IT').format(Number(n)||0);
+let data=null,rows=[],gifts=[];
+const months=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function date(s){if(!s)return '—';const p=String(s).slice(0,10).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:s}
+function sold(r){return !!r.sale_date}
+function paid(r){return Number(r.paid)||0}
+function revenue(r){return Number(r.revenue)||0}
+function render(){
+ if(!data)return;
+ const t=data.stats?.totals||{},fmt=(v)=>money(v);
+ $('#metrics').innerHTML=[
+ ['Ricavi vendite',fmt(t.revenue),'blue'],['Profitto vendite',fmt(t.sales_profit),'green'],['Set venduti',num(t.sold),'orange'],['Capitale magazzino',fmt(t.inventory_capital),'purple']
+ ].map(x=>`<article class="metric ${x[2]}"><span>${x[0]}</span><b>${x[1]}</b></article>`).join('');
+ $('#asof').textContent='Aggiornato '+new Date(data.exported_at).toLocaleString('it-IT');
+ const years=[...(data.stats?.years||[])].map(x=>x.year).sort((a,b)=>b-a);
+ $('#annual').innerHTML=years.length?years.map(y=>{let a=data.stats.years.find(x=>x.year===y);return `<div class="annual-row"><b>${y}</b><span>${num(a.sales_count)} set</span><strong>${fmt(a.revenue)}</strong></div>`}).join(''):'<p class="muted">Nessun dato annuale.</p>';
+ $('#yearSelect').innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
+ renderMonthly();
+ $('#invCount').textContent=num(rows.length)+' set';$('#salesCount').textContent=num(rows.filter(sold).length)+' set';$('#giftCount').textContent=num(gifts.length)+' omaggi';
+ renderInventory();renderSales();renderGifts();
+ $('#version').textContent=`Dati esportati dalla versione ${data.app_version||'LEGO Vault'} · formato ${data.format_version}`;
+ $('#notice').className='notice ok';$('#notice').textContent=`Archivio caricato correttamente · ${num(rows.length)} set · ${num(gifts.length)} omaggi. Consultazione in sola lettura.`;
+}
+function renderMonthly(){
+ const y=Number($('#yearSelect').value),items=Array.from({length:12},(_,i)=>rows.filter(r=>(r.sale_date||'').slice(0,7)===`${y}-${String(i+1).padStart(2,'0')}`).length),max=Math.max(1,...items);
+ $('#monthly').innerHTML=items.map((v,i)=>`<div class="bar-col"><b>${v||''}</b><div class="bar-track"><i style="height:${Math.max(v?4:0,v/max*100)}%"></i></div><small>${months[i]}</small></div>`).join('');
+}
+function card(r){return `<article class="record"><div class="record-top"><b>${esc(r.name||'Senza nome')}</b><strong>${esc(r.set_number||r.set||'')}</strong></div><div class="record-meta">${esc(r.theme||'Tema non indicato')} · ${r.sale_date?'Venduto '+date(r.sale_date):'In magazzino'}</div><div class="record-bottom"><span>Pagato ${money(r.paid)}</span>${r.sale_date?`<span>Ricavo ${money(r.revenue)}</span>`:''}</div></article>`}
+function renderInventory(q=''){let a=rows.filter(r=>[r.name,r.set_number,r.set,r.theme].join(' ').toLowerCase().includes(q.toLowerCase()));$('#invList').innerHTML=a.map(card).join('')||'<p class="muted">Nessun set trovato.</p>'}
+function renderSales(q=''){let a=rows.filter(sold).filter(r=>[r.name,r.set_number,r.set,r.theme].join(' ').toLowerCase().includes(q.toLowerCase())).sort((a,b)=>String(b.sale_date).localeCompare(String(a.sale_date)));$('#salesList').innerHTML=a.map(card).join('')||'<p class="muted">Nessuna vendita trovata.</p>'}
+function renderGifts(q=''){let a=gifts.filter(g=>[g.name,g.gift_code,g.linked_sets].join(' ').toLowerCase().includes(q.toLowerCase()));$('#giftList').innerHTML=a.map(g=>`<article class="record"><div class="record-top"><b>${esc(g.name||'Omaggio')}</b><strong>${money(g.revenue)}</strong></div><div class="record-meta">Codice: ${esc(g.gift_code||'—')}</div><div class="record-bottom"><span>Set collegati: ${esc(g.linked_sets||'Nessuno')}</span></div></article>`).join('')||'<p class="muted">Nessun omaggio trovato.</p>'}
+function parseZip(buf){
+ const v=new DataView(buf),u=new Uint8Array(buf);let eocd=-1;
+ for(let p=u.length-22;p>=Math.max(0,u.length-65558);p--)if(v.getUint32(p,true)===0x06054b50){eocd=p;break}
+ if(eocd<0)throw Error('Archivio ZIP non valido.');
+ const count=v.getUint16(eocd+10,true),offset=v.getUint32(eocd+16,true);let p=offset;
+ for(let i=0;i<count;i++){
+  if(v.getUint32(p,true)!==0x02014b50)throw Error('Indice ZIP non valido.');
+  const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),el=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),local=v.getUint32(p+42,true),name=new TextDecoder().decode(u.slice(p+46,p+46+nl));
+  if(name==='mobile-data.json'){
+   const lnl=v.getUint16(local+26,true),lel=v.getUint16(local+28,true),start=local+30+lnl+lel,raw=u.slice(start,start+size);
+   if(method===0)return JSON.parse(new TextDecoder().decode(raw));
+   if(method===8){if(!('DecompressionStream'in window))throw Error('Questo iPhone non supporta la decompressione ZIP richiesta. Aggiorna iOS/Safari.');return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(JSON.parse)}
+   throw Error('Metodo di compressione ZIP non supportato.');
+  }p+=46+nl+el+cl;
+ }
+ throw Error('Nel pacchetto non trovo mobile-data.json.');
+}
+async function importFile(file){
+ if(!file)return;$('#notice').className='notice';$('#notice').textContent='Importazione in corso…';
+ try{const parsed=await parseZip(await file.arrayBuffer());if(parsed.format!=='lego-vault-mobile'||!Array.isArray(parsed.rows))throw Error('Il file non è un pacchetto LEGO Vault Mobile valido.');data=parsed;rows=parsed.rows;gifts=parsed.gifts||[];localStorage.setItem('lv-mobile-data',JSON.stringify(data));render();}
+ catch(e){$('#notice').className='notice error';$('#notice').textContent='Importazione non riuscita: '+e.message;}
+}
+function loadSaved(){try{const x=JSON.parse(localStorage.getItem('lv-mobile-data'));if(x?.format==='lego-vault-mobile'){data=x;rows=x.rows||[];gifts=x.gifts||[];render()}}catch{}}
+$('#importBtn').onclick=()=>$('#zipFile').click();$('#zipFile').onchange=e=>importFile(e.target.files[0]);$('#yearSelect').onchange=renderMonthly;
+$('#invSearch').oninput=e=>renderInventory(e.target.value);$('#salesSearch').oninput=e=>renderSales(e.target.value);$('#giftSearch').oninput=e=>renderGifts(e.target.value);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('#'+b.dataset.tab).classList.add('active')});
+loadSaved();
+
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});

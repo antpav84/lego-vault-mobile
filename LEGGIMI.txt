@@ -1,0 +1,16 @@
+LEGO VAULT MOBILE — PRIMA VERSIONE DI PROVA
+
+Contenuto:
+- index.html, app.js, style.css: interfaccia mobile in sola lettura
+- manifest.webmanifest, sw.js, icon.svg: supporto PWA/offline
+
+IMPORTAZIONE:
+1. Da LEGO Vault Windows v2.0.14 esporta "Dati mobile ZIP".
+2. Trasferisci LEGO_Vault_Mobile_Dati.zip su Dropbox.
+3. Apri LEGO Vault Mobile e premi "Aggiorna dati".
+4. Seleziona il file ZIP dall'app File / Dropbox.
+
+NOTA INSTALLAZIONE iPHONE:
+Safari richiede HTTPS per installare una PWA e usare il service worker offline. Questa cartella è il pacchetto dell'app; per l'installazione iniziale va pubblicata su un hosting statico HTTPS oppure servita da un dispositivo locale con HTTPS. Non aprire semplicemente index.html da File: l'importazione può funzionare in anteprima, ma l'installazione offline non sarà disponibile.
+
+Questa è una prima versione di consultazione, non sostituisce il database Windows. Verificare su iPhone l'importazione ZIP: i browser iOS recenti devono supportare DecompressionStream('deflate-raw').
