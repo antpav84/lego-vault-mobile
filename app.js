@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(Number(n)||0), num=n=>new Intl.NumberFormat('it-IT').format(Number(n)||0);
+const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',useGrouping:true}).format(Number(n)||0), num=n=>new Intl.NumberFormat('it-IT',{useGrouping:true}).format(Number(n)||0);
 let data=null,rows=[],gifts=[];
 const months=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
