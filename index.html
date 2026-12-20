@@ -18,8 +18,9 @@
 <div class="panel"><div class="section-title"><h2>Vendite per anno</h2></div><div id="annual" class="annual"></div></div>
 <div class="panel"><div class="section-title"><h2>Vendite per mese</h2><select id="yearSelect" aria-label="Anno"></select></div><div id="monthly" class="bars"></div></div>
 </section>
-<section id="inventory" class="view"><div class="section-title"><h2>Inventario</h2><span id="invCount"></span></div><input id="invSearch" class="search" placeholder="Cerca nome, set, tema…"><div id="invList" class="records"></div></section>
+<section id="inventory" class="view"><div class="section-title"><h2>Inventario</h2><span id="invCount"></span></div><input id="invSearch" class="search" placeholder="Cerca nome, set, tema…"><div class="filters" id="invFilters"><button class="active" data-filter="all">Tutti</button><button data-filter="stock">In magazzino</button><button data-filter="sold">Venduti</button></div><div id="invList" class="records"></div></section>
 <section id="sales" class="view"><div class="section-title"><h2>Vendite</h2><span id="salesCount"></span></div><input id="salesSearch" class="search" placeholder="Cerca tra le vendite…"><div id="salesList" class="records"></div></section>
 <section id="gifts" class="view"><div class="section-title"><h2>Omaggi</h2><span id="giftCount"></span></div><input id="giftSearch" class="search" placeholder="Cerca omaggio…"><div id="giftList" class="records"></div></section>
+<section id="detail" class="detail" hidden><div class="detail-head"><button id="detailBack" class="back">← Indietro</button><span>DETTAGLIO SET</span></div><div id="detailContent"></div></section>
 <footer>LEGO Vault Mobile · Consultazione in sola lettura<br><span id="version"></span></footer>
 </main><script src="app.js"></script></body></html>
