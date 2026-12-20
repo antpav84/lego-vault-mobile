@@ -13,8 +13,11 @@ function render(){
  ['Ricavi vendite',fmt(t.revenue),'blue'],['Profitto vendite',fmt(t.sales_profit),'green'],['Set venduti',num(t.sold),'orange'],['Capitale magazzino',fmt(t.inventory_capital),'purple']
  ].map(x=>`<article class="metric ${x[2]}"><span>${x[0]}</span><b>${x[1]}</b></article>`).join('');
  $('#asof').textContent='Aggiornato '+new Date(data.exported_at).toLocaleString('it-IT');
- const years=[...(data.stats?.years||[])].map(x=>x.year).sort((a,b)=>b-a);
- $('#annual').innerHTML=years.length?years.map(y=>{let a=data.stats.years.find(x=>x.year===y);return `<div class="annual-row"><b>${y}</b><span>${num(a.sales_count)} set</span><strong>${fmt(a.revenue)}</strong></div>`}).join(''):'<p class="muted">Nessun dato annuale.</p>';
+ const years=[...(data.stats?.years||[])].map(x=>Number(x.year)).filter(Number.isFinite).sort((a,b)=>b-a);
+ $('#annual').innerHTML=years.length?years.map(y=>{let a=data.stats.years.find(x=>Number(x.year)===y);return `<div class="annual-row"><b>${y}</b><span>${num(a.sales_count)} set</span><strong>${fmt(a.revenue)}</strong></div>`}).join(''):'<p class="muted">Nessun dato annuale.</p>';
+ const summarySelect=$('#summaryYearSelect');
+ summarySelect.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
+ if(years.length){summarySelect.value=String(years[0]);renderAnnualSummary();}else{$('#annualMetrics').innerHTML='<p class="muted">Nessun dato annuale disponibile.</p>';}
  $('#yearSelect').innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
  renderMonthly();
  $('#invCount').textContent=num(rows.length)+' set';$('#salesCount').textContent=num(rows.filter(sold).length)+' set';$('#giftCount').textContent=num(gifts.length)+' omaggi';
@@ -22,6 +25,14 @@ function render(){
  $('#version').textContent=`Dati esportati dalla versione ${data.app_version||'LEGO Vault'} · formato ${data.format_version}`;
  $('#notice').className='notice ok';$('#notice').textContent=`Archivio caricato correttamente · ${num(rows.length)} set · ${num(gifts.length)} omaggi. Consultazione in sola lettura.`;
 }
+
+function renderAnnualSummary(){
+ const y=Number($('#summaryYearSelect').value),a=(data?.stats?.years||[]).find(x=>Number(x.year)===y);
+ if(!a){$('#annualMetrics').innerHTML="<p class='muted'>Nessun dato per l'anno selezionato.</p>";return;}
+ const items=[["Ricavo nell'anno",a.revenue,"blue-soft"],["Guadagno nell'anno",a.annual_result,"green-soft"],["Spesa nell'anno",a.purchases,"orange-soft"]];
+ $('#annualMetrics').innerHTML=items.map(x=>`<article class="annual-metric ${x[2]}"><span>${x[0]}</span><b>${money(x[1])}</b></article>`).join('');
+}
+
 function renderMonthly(){
  const y=Number($('#yearSelect').value),items=Array.from({length:12},(_,i)=>rows.filter(r=>(r.sale_date||'').slice(0,7)===`${y}-${String(i+1).padStart(2,'0')}`).length),max=Math.max(1,...items);
  $('#monthly').innerHTML=items.map((v,i)=>`<div class="bar-col"><b>${v||''}</b><div class="bar-track"><i style="height:${Math.max(v?4:0,v/max*100)}%"></i></div><small>${months[i]}</small></div>`).join('');
@@ -57,7 +68,7 @@ async function importFile(file){
  catch(e){$('#notice').className='notice error';$('#notice').textContent='Importazione non riuscita: '+e.message;}
 }
 function loadSaved(){try{const x=JSON.parse(localStorage.getItem('lv-mobile-data'));if(x?.format==='lego-vault-mobile'){data=x;rows=x.rows||[];gifts=x.gifts||[];render()}}catch{}}
-$('#importBtn').onclick=()=>$('#zipFile').click();$('#zipFile').onchange=e=>importFile(e.target.files[0]);$('#yearSelect').onchange=renderMonthly;
+$('#importBtn').onclick=()=>$('#zipFile').click();$('#zipFile').onchange=e=>importFile(e.target.files[0]);$('#yearSelect').onchange=renderMonthly;$('#summaryYearSelect').onchange=renderAnnualSummary;
 $('#invSearch').oninput=e=>renderInventory(e.target.value);document.querySelectorAll('#invFilters button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#invFilters button').forEach(x=>x.classList.remove('active'));b.classList.add('active');invFilter=b.dataset.filter;renderInventory($('#invSearch').value)});document.addEventListener('click',e=>{const b=e.target.closest('[data-row]');if(b)showDetail(Number(b.dataset.row))});$('#detailBack').onclick=closeDetail;$('#salesSearch').oninput=e=>renderSales(e.target.value);$('#giftSearch').oninput=e=>renderGifts(e.target.value);
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('#'+b.dataset.tab).classList.add('active')});
 loadSaved();

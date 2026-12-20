@@ -1,4 +1,4 @@
-const CACHE = 'lego-vault-mobile-v3';
+const CACHE = 'lego-vault-mobile-v4';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
